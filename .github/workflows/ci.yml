@@ -18,16 +18,27 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.11.13'
+          python-version: '3.14.10'
       - name: Verify locked environment metadata
         run: |
           python -m pip install uv==0.8.4
           uv lock --check
           uv sync --frozen --group dev --extra drive --extra local-auth
+      - name: Verify local quality-gate scripts and disposable Git controls
+        run: |
+          bash -n scripts/install_local_hooks.sh
+          sh -n .githooks/pre-commit
+          sh -n .githooks/pre-push
+          uv run --frozen --extra drive --extra local-auth prek validate-config .pre-commit-config.yaml
+          uv run --frozen --extra drive --extra local-auth ruff check scripts tests/engineering
+          uv run --frozen --extra drive --extra local-auth ruff format --check scripts/pre_push_gate.py tests/engineering
+          uv run --frozen --extra drive --extra local-auth mypy --strict scripts/pre_push_gate.py
+          uv run --frozen --extra drive --extra local-auth python -m pytest tests/engineering -q --randomly-seed=440044
       - name: Static checks and branch coverage
         run: |
           uv run --frozen --extra drive --extra local-auth ruff check src tests
-          uv run --frozen --extra drive --extra local-auth mypy --python-version 3.11 src
+          uv run --frozen --extra drive --extra local-auth mypy --python-version 3.12 src
+          uv run --frozen --extra drive --extra local-auth mypy --python-version 3.14 src
           uv run --frozen --extra drive --extra local-auth coverage erase
           uv run --frozen --extra drive --extra local-auth coverage run --branch -m pytest -m 'not live_drive' -q
           uv run --frozen --extra drive --extra local-auth coverage report --include='src/llm_evaluation/*' --fail-under=80

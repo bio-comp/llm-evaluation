@@ -139,8 +139,44 @@ LLM_EVAL_LLAMA_PREFLIGHT=1 \
 LLM_EVAL_LLAMA_SERVER=/absolute/path/to/llama-server \
 LLM_EVAL_LLAMA_GGUF_PATH=/absolute/path/to/model.gguf \
 LLM_EVAL_LLAMA_GGUF_SHA256=<independently-verified-sha256> \
+LLM_EVAL_LLAMA_RUNTIME_VERSION=1.0.0 \
+LLM_EVAL_LLAMA_RUNTIME_BUILD=12359 \
+LLM_EVAL_LLAMA_RUNTIME_COMMIT=b1b770d90 \
+LLM_EVAL_LLAMA_RUNTIME_SHA256=780fa4764b08a1d9e0035a2c1245bb9bb9f4bd6838f2f2be09714af75ee2cae3 \
 uv run --frozen pytest -m live_llama tests/test_llamacpp_live_preflight.py -vv
 ```
+
+The historical default of `run_preflight()` and
+`run_structured_diagnostic()` remains pinned to llama.cpp
+`0.7.0 / build 11669 / 620d2225c` for existing fixtures and historical
+interpretation. A newer runtime (including the locally verified Homebrew stable
+`1.0.0 / build 12359 / b1b770d90` on 2026-11-17) must be passed explicitly
+through `expected_executable=ExpectedExecutable(...)`. The expectation is
+constructed from **independently frozen** version/build/commit and executable
+SHA-256, never by treating the live probe as its own authority. Exact mismatch
+fails before launching a model; both `run_preflight` and the one-generation
+structured diagnostic bind the matched runtime version to the reported condition.
+For example, after operator approval and external-resource clearance:
+
+```python
+from llm_evaluation.local_runtime_preflight import run_preflight
+from llm_evaluation.runtime.llamacpp.qualification import ExpectedExecutable
+
+runtime_pin = ExpectedExecutable(
+    version="1.0.0",
+    build=12359,
+    commit="b1b770d90",
+    sha256="780fa4764b08a1d9e0035a2c1245bb9bb9f4bd6838f2f2be09714af75ee2cae3",
+)
+# Pass expected_executable=runtime_pin to run_preflight along with the
+# separately verified model artifact, output path and opt-in authorization.
+```
+
+This is a pinned technical qualification path, **not** model registration,
+checkpoint approval, a new E-002 sample, a claim of v1 API compatibility,
+or permission to interfere with LM Studio/Llama.app processes. Build-specific
+capabilities, template/alias/context and actual request behavior still require
+the live bounded gate with an approved checkpoint.
 
 The caller publishes an immutable infrastructure record outside `runtime` and
 verifies readback. Records contain safe gate outcomes and counts, not credentials,
@@ -148,3 +184,135 @@ raw environment or model text. Failure does not trigger model substitution,
 download/conversion, generation retry or competitor termination. Keep local records
 under ignored `runs/` when retaining them. A failed/unverified live gate means Task-1
 live acceptance is incomplete, even when deterministic tests pass. E-002 stays PLANNED.
+
+### Launch-byte qualification and bounded trust (R1 correction)
+
+The executable and model digests in a qualification are measured from the
+operator-supplied source paths. Path-based execution **after** hashing alone
+would not bind those measurements to the bytes subsequently opened: a source
+could change during external-conflict probing or before a later launch. Both
+entry points now construct one private per-call launch snapshot **after** source
+identity checks and conflict clearance. They independently verify the staged
+executable's version/build/commit/SHA-256 and the staged model's size/SHA-256,
+launch only those staged paths, and rehash both before a `passed` result. The
+snapshot stays in scope through server lifecycle and is removed afterward;
+there is no new model registry, persistent GGUF store, or change to the approved
+Homebrew executable. An initial-to-staged mismatch fails closed before launch.
+
+On macOS the model snapshot requires `cp -c` (`clonefile(2)`/copy-on-write)
+on an appropriate volume, not a hard link; clone failure fails rather than
+silently copying a large model or reading mutable source bytes at launch.
+The staged executable is a private copy with owner-read/execute permissions.
+For Homebrew's `@loader_path/../lib` relative linkage, the stage preserves
+resolution of the installation's existing dynamic libraries, which are **not**
+included in the executable's SHA-256 and are not claimed immutable. A portable
+non-macOS path only supports synthetic files up to 1 MiB; larger model snapshots
+fail without qualifying. Each operation is within the existing 240-second budget.
+
+**Trust boundary:** this is local cooperative-process provenance, not a
+same-UID adversarial security guarantee. A malicious process with the same
+account privileges could change the stage's permissions, binaries, dependencies
+or executable closure. The reported exact-byte qualification describes the
+staged executable and GGUF content under that bounded assumption; it does not
+attest dynamic-library closure, kernel execution identity or GGUF semantic
+compatibility. If staging, reinspection, hashing or cleanup fails, no `passed`
+qualification is published. The frozen E-002 packet, historical records and
+scientific lifecycle remain unchanged.
+
+### Quantum CUDA Q0 — explicit existing-GGUF qualification (Issue #50)
+
+The opt-in `scripts/run_local_q0.py` adds a separate, DEVELOPMENT-only five-case
+technical qualification of a previously available exact **Qwen3-8B Q4_K_M**
+GGUF. It does **not** alter the historical macOS/Metal managed profile, approve
+or register models, mutate E-002, launch E-002 repeated sampling, download
+weights or use an unowned runtime. The pinned fixture remains byte-for-byte
+`fixtures/local_runtime_preflight_v1.json`. A different checkpoint or runtime
+requires an independently versioned explicit condition and contract; this
+first profile is intentionally not a general inference framework.
+The original 4096-token smoke context is insufficient: llama-server build 12602
+reported 4723 input tokens for the frozen 256-record retrieval case. Q0 fixes
+8192 context tokens so it can execute this unchanged packet, not truncate it.
+
+Invoke `uv run --locked python scripts/run_local_q0.py --help` for all required
+pins. Supply `--artifact`, `--artifact-size`, `--artifact-sha256`,
+`--revision`, `--llama-server`, `--runtime-sha256`, `--runtime-version`,
+`--runtime-build`, `--runtime-commit`, `--packet`, `--public-manifest`,
+`--private-root`, `--alias`, and `--port` explicitly. The full pinned example
+is in the script docstring. The program rejects a mismatched Hub snapshot,
+GGUF size/hash, runtime version/build/hash, frozen packet hash, known conflicting
+inference process, running LM Studio API, or occupied loopback listener before
+launch. The fixed listener excludes port 8080; owned listener/lease and the
+child process must be independently established before calling the five cases.
+
+One formal CUDA0 `llama-server` child uses `--n-gpu-layers 99 --fit off`, one
+slot, 8192 context tokens, at most 128 response tokens, `--reasoning off`,
+Jinja with `enable_thinking=false`, `seed=42` and `temperature=0`. Effective
+model alias, template SHA, build info and context are queried from the server;
+actual offloaded layers require affirmative loader-log evidence. GPU memory is
+host-total sampled by `nvidia-smi`, not model-exclusive allocation; loaded minus
+baseline is a **derived delta**, and a sampled maximum is an **observed lower
+bound on peak usage**. Host RAM available/swap and owned process RSS are
+separate measured sources. No unavailable metric is fabricated.
+
+The immutable public-safe `Q0Manifest` **schema version 2** is a strict Pydantic
+record with status `COMPLETED`, `INCOMPLETE`, or `BLOCKED`, independently
+recorded **expected and observed** model/runtime identity, actual executing
+Python-client version/implementation/executable digest, fixture identity,
+source re-verification, explicit configuration, cleanup result, and five
+`Q0CaseResult` entries when completed. Historical v1 files are not rewritten;
+their ambiguous identity fields and weaker validations are not retroactively
+reinterpreted as v2 evidence. Each case records request-identity and
+request/response SHA-256, finish reason, available usage/timing measurements,
+reasoning/visible-byte counts, and separate `PASS`, `FAIL_ORACLE`,
+`CENSORED_LENGTH`, `OVER_BUDGET`, `EMPTY_VISIBLE`, `MODEL_MISMATCH`,
+`INVALID_RESPONSE`, `MISSING_MEASUREMENT`, `TIMEOUT`, `HTTP_FAILURE`. A valid wrong answer is
+not a technical failure. Exact text equality is used **without normalization**.
+Missing provider counters/timing cannot silently become a qualified case.
+
+The CLI prints the absolute private evidence directory under the supplied
+owner-only `--private-root`, named `q0-<run_id>`. Under this directory, each
+case has an immutable `case-NN-request.json` and, when a credential-screened,
+size-bounded HTTP 200 response was successfully decoded as JSON (even if the
+response **schema is invalid**), `case-NN-response.json`;
+`server.stderr.log` records loader diagnostics. Public manifest fields store only relative filenames and
+hashes, not the prompts, responses, credentials or machine-local private root.
+HTTP failures that occur before safe response evidence is available are
+explicitly classified without inventing response bytes. Every `COMPLETED`
+record is checked against retained private request/response bytes, the
+SHA-pinned frozen packet (including exact task IDs and categories), re-derived
+request identities and exact oracles, and the observed local Python interpreter.
+Same-checkout readback invokes `records.software_identity()` to verify the Git
+commit and measured package-source digest against the current clean, byte-matched
+checkout; other source trees cannot satisfy that same-checkout claim.
+
+The digest-verified `server.stderr.log` is independently parsed for
+unambiguous **positive full CUDA layer offload**, `N/N` with `N > 0`. Both
+counts must match the manifest exactly; `0/0`, `0/N`, missing, conflicting or
+tampered loader-log observations cannot qualify. A loader log records the
+loader's report, not direct proof of every CUDA kernel or linked library.
+
+**Qualification metadata has a narrower scope:** original llama.cpp capability
+and build HTTP response bytes were not retained under schema v2. The
+`chat_template_sha256`, `chat_template_caps_sha256` and `build_info_sha256`
+values remain producer-**recorded observations**, not independently reconstructed
+from retained responses. The verifier returns typed `Q0ReadbackScope` with
+`qualification_metadata="recorded_only_not_independently_verified"` and the
+explicit `unverified_fields`; a mutated such hash does not constitute verified
+original server evidence. The `e002_packet_sha256` field is an exactly enforced,
+frozen **expected reference**, not an independently measured Q0 input.
+
+`verify_q0_private_evidence(record, config, private_run_dir, packet)` checks
+only those claims supported by retrievable evidence. `BLOCKED` describes
+pre-execution identity/resource rejection; failed attempted launches, startup
+and generation are `INCOMPLETE`, including zero-case executions. Verified
+receipts are host/check-out bound; the recorded history is not rewritten.
+Only the invocation-owned child may be stopped. LM Studio is `NOT_TESTED`.
+No completed Q0 receipt implies E-002 acceptance or scientific qualification.
+
+**Trust limitations:** on Linux the large GGUF is intentionally not duplicated
+or automatically requantized; the source artifact and executable are hashed
+before launch and rehashed after child shutdown. This detects ordinary changes,
+but does not attest dynamic libraries or prevent an actively malicious same-UID
+actor from altering and restoring bytes between inspections. Reproducibility
+also requires the exact hardware/runtime condition and raw private evidence;
+one Q0 observation does not establish model reliability or calibration.
