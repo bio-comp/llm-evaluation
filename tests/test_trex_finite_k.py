@@ -198,7 +198,7 @@ def test_worker_timeout_kept_separate(monkeypatch: pytest.MonkeyPatch) -> None:
     assert (
         status == "timeout"
         and result is None
-        and "deadline" in str(error)
+        and error == "worker_timeout"
         and elapsed >= 0
     )
 
@@ -224,7 +224,9 @@ def test_upstream_ignored_k_explicit_failure(monkeypatch: pytest.MonkeyPatch) ->
         ),
         1,
     )
-    assert status == "failed" and result is None and "effective K=20" in str(error)
+    assert (
+        status == "failed" and result is None and error == "worker_effective_k_mismatch"
+    )
 
 
 def test_non_success_with_fabricated_zero_fdp_rejected() -> None:

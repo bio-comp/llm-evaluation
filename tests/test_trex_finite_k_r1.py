@@ -185,7 +185,7 @@ def test_unqualified_worker_exit_is_not_success(
     monkeypatch.setattr(subprocess, "run", lambda *a, **kw: failure)
     status, result, diagnostic, elapsed = lab._invoke_worker(_request(), 1)
     assert status == "unqualified" and result is None
-    assert "unqualified research runtime" in str(diagnostic)
+    assert diagnostic == "worker_runtime_unqualified"
     assert elapsed >= 0
 
 
@@ -214,7 +214,7 @@ def test_spawn_failure_preserves_prior_and_following_scored_outcomes(
     assert [r.status for r in records] == ["success", "failed", "success"]
     assert records[1].selected is None and records[1].fdp is None
     assert records[1].elapsed_seconds is not None and records[1].elapsed_seconds >= 0
-    assert "errno=24" in str(records[1].error)
+    assert records[1].error == "worker_launch_failed"
     assert "/sensitive" not in str(records[1].error)
     assert summaries[0].successful_datasets == 2
     assert summaries[0].failures == {"failed": 1}
