@@ -18,8 +18,16 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    FiniteFloat,
+    ValidationError,
+    model_validator,
+)
 
+from llm_evaluation.runtime.codec import parse_json_unique
 from llm_evaluation.trex_known_truth import (
     GeneratedSelectionMetrics,
     LinearGaussianDesign,
@@ -171,7 +179,7 @@ class WorkerResult(StrictRecord):
     dummy_multiplier_l: int | None = None
     num_dummies: int | None = None
     t_stop: int | None = None
-    peak_rss_mib: float | None = None
+    peak_rss_mib: FiniteFloat | None = None
     solver: (
         Literal[
             "TLARS",
@@ -185,7 +193,17 @@ class WorkerResult(StrictRecord):
     scaling: Literal["upstream L2", "StandardScaler", "centered correlation"] | None = (
         None
     )
-    selection_threshold: float | None = None
+    selection_threshold: FiniteFloat | None = None
+
+    @classmethod
+    def from_wire(cls, data: bytes | str) -> WorkerResult:
+        """Reject ambiguous/non-finite JSON before strict typed JSON admission."""
+        raw = data.encode("utf-8") if isinstance(data, str) else data
+        # Check the original representation before the model parser can
+        # discard duplicate keys. Keep JSON-mode validation (arrays -> tuples)
+        # and finite typed fields (even a JSON integer can overflow binary64).
+        parse_json_unique(raw)
+        return cls.model_validate_json(raw)
 
 
 class RunRecord(StrictRecord):
@@ -370,10 +388,10 @@ def _invoke_worker(
     if call.returncode:
         return "failed", None, "worker_nonzero_exit", elapsed
     try:
-        # Parse the captured bytes directly so invalid encoding is classified
-        # at the same boundary as invalid JSON/schema, never in subprocess IO.
-        result = WorkerResult.model_validate_json(call.stdout)
-    except ValidationError:
+        # Classify ambiguous JSON, numeric overflow and invalid schema here,
+        # without admitting raw validation input to the public diagnostic.
+        result = WorkerResult.from_wire(call.stdout)
+    except ValueError:
         return "failed", None, "worker_invalid_response", elapsed
     if req.k is not None and result.effective_k != req.k:
         return "failed", None, "worker_effective_k_mismatch", elapsed

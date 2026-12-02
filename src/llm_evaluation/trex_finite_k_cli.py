@@ -95,7 +95,11 @@ def main() -> int:
             stream.write(record.model_dump_json() + "\n")
     summaries_path = args.output_dir / "summary.json"
     summaries_path.write_text(
-        json.dumps([summary.model_dump(mode="json") for summary in summaries], indent=2)
+        json.dumps(
+            [summary.model_dump(mode="json") for summary in summaries],
+            indent=2,
+            allow_nan=False,
+        )
         + "\n",
         encoding="utf-8",
     )
@@ -120,6 +124,7 @@ def main() -> int:
                 "trex_finite_k_worker.py",
                 "trex_finite_k_cli.py",
                 "trex_runtime_provenance.py",
+                "runtime/codec.py",
             )
         },
         artifacts_sha256={
