@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import resource
 import sys
-import traceback
 from importlib import import_module
 
 from llm_evaluation.trex_finite_k import WorkerRequest, WorkerResult
@@ -216,14 +215,16 @@ def main() -> int:
         req = WorkerRequest.model_validate_json(sys.stdin.read())
         print(run(req).model_dump_json(), flush=True)
         return 0
-    except (ImportError, ModuleNotFoundError) as exc:
-        print(f"optional research dependency unavailable: {exc}", file=sys.stderr)
+    except ImportError:
+        print("worker_dependency_unavailable", file=sys.stderr)
         return 42
-    except UnqualifiedTRexRuntime as exc:
-        print(f"unqualified research runtime: {exc}", file=sys.stderr)
+    except UnqualifiedTRexRuntime:
+        print("worker_runtime_unqualified", file=sys.stderr)
         return 43
     except Exception:
-        traceback.print_exc(file=sys.stderr)
+        # The worker's own entrypoint is also safe when invoked directly.
+        # Unexpected exception text and tracebacks are not public diagnostics.
+        print("worker_nonzero_exit", file=sys.stderr)
         return 1
 
 

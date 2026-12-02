@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from llm_evaluation.trex_known_truth import (
     GeneratedSelectionMetrics,
@@ -161,15 +161,30 @@ class WorkerRequest(StrictRecord):
 
 
 class WorkerResult(StrictRecord):
+    """Untrusted worker wire result; textual metadata is a closed vocabulary.
+
+    RunRecord retains its historical schema for reading existing artifacts.
+    """
+
     selected: tuple[int, ...]
     effective_k: int | None
     dummy_multiplier_l: int | None = None
     num_dummies: int | None = None
     t_stop: int | None = None
     peak_rss_mib: float | None = None
-    solver: str | None = None
-    dummy_law: str | None = None
-    scaling: str | None = None
+    solver: (
+        Literal[
+            "TLARS",
+            "LassoCV",
+            "LassoCV-fixed-alpha subsample stability",
+            "Pearson marginal BH",
+        ]
+        | None
+    ) = None
+    dummy_law: Literal["STANDARD iid N(0,1)"] | None = None
+    scaling: Literal["upstream L2", "StandardScaler", "centered correlation"] | None = (
+        None
+    )
     selection_threshold: float | None = None
 
 
@@ -315,54 +330,53 @@ def eligibility(scenario: Scenario, method: Method) -> str | None:
     return None
 
 
+WorkerDiagnostic = Literal[
+    "worker_timeout",
+    "worker_launch_failed",
+    "worker_dependency_unavailable",
+    "worker_runtime_unqualified",
+    "worker_nonzero_exit",
+    "worker_invalid_response",
+    "worker_effective_k_mismatch",
+]
+
+
 def _invoke_worker(
     req: WorkerRequest, timeout: float
-) -> tuple[Status, WorkerResult | None, str | None, float]:
+) -> tuple[Status, WorkerResult | None, WorkerDiagnostic | None, float]:
+    """Classify the transport outcome without retaining arbitrary diagnostics."""
     started = time.monotonic()
     try:
         call = subprocess.run(
             [sys.executable, "-m", "llm_evaluation.trex_finite_k_worker"],
-            input=req.model_dump_json(),
-            text=True,
-            capture_output=True,
+            input=req.model_dump_json().encode("utf-8"),
+            stdout=subprocess.PIPE,
+            # Stderr is never an authoritative public diagnostic. Discard it
+            # rather than decoding/truncating potentially sensitive bytes.
+            stderr=subprocess.DEVNULL,
             timeout=timeout,
             check=False,
         )
     except subprocess.TimeoutExpired:
-        return (
-            "timeout",
-            None,
-            f"worker exceeded {timeout:g}s hard subprocess deadline",
-            time.monotonic() - started,
-        )
-    except OSError as exc:
-        # A child that never starts still consumes one explicit method attempt.
-        # Do not leak executable paths or operating-system error details.
-        number = exc.errno if exc.errno is not None else "unknown"
-        return (
-            "failed",
-            None,
-            f"worker launch failed: OSError errno={number}",
-            time.monotonic() - started,
-        )
+        return "timeout", None, "worker_timeout", time.monotonic() - started
+    except OSError:
+        # A child that never starts still consumes an explicit method attempt.
+        return "failed", None, "worker_launch_failed", time.monotonic() - started
     elapsed = time.monotonic() - started
     if call.returncode == 42:
-        return "unavailable", None, call.stderr[-600:], elapsed
+        return "unavailable", None, "worker_dependency_unavailable", elapsed
     if call.returncode == 43:
-        return "unqualified", None, call.stderr[-600:], elapsed
+        return "unqualified", None, "worker_runtime_unqualified", elapsed
     if call.returncode:
-        return "failed", None, f"exit={call.returncode}: {call.stderr[-600:]}", elapsed
+        return "failed", None, "worker_nonzero_exit", elapsed
     try:
+        # Parse the captured bytes directly so invalid encoding is classified
+        # at the same boundary as invalid JSON/schema, never in subprocess IO.
         result = WorkerResult.model_validate_json(call.stdout)
-    except ValueError as exc:
-        return "failed", None, f"invalid worker output: {exc!s}"[:600], elapsed
+    except ValidationError:
+        return "failed", None, "worker_invalid_response", elapsed
     if req.k is not None and result.effective_k != req.k:
-        return (
-            "failed",
-            None,
-            f"upstream effective K={result.effective_k}, requested={req.k}",
-            elapsed,
-        )
+        return "failed", None, "worker_effective_k_mismatch", elapsed
     return "success", result, None, elapsed
 
 
@@ -610,25 +624,21 @@ def execute(config: PilotConfig) -> tuple[list[RunRecord], list[Summary]]:
                         continue
                     try:
                         scored = score_generated_dataset(dataset, outcome.selected)
-                    except (TypeError, ValueError) as exc:
+                    except (TypeError, ValueError):
                         records.append(
                             RunRecord.model_validate(
                                 {
                                     **base,
                                     "status": "failed",
                                     "elapsed_seconds": elapsed,
-                                    "error": f"selection/scorer integrity: {exc!s}"[
-                                        :600
-                                    ],
+                                    "error": "selection_scorer_integrity_failed",
                                 }
                             )
                         )
                         continue
                     metrics = scored.metrics
-                    if rerun == 0:
-                        verified[(scenario.name, method.name)].append(scored)
-                    records.append(
-                        RunRecord.model_validate(
+                    try:
+                        record = RunRecord.model_validate(
                             {
                                 **base,
                                 "status": "success",
@@ -658,7 +668,24 @@ def execute(config: PilotConfig) -> tuple[list[RunRecord], list[Summary]]:
                                 "scaling": outcome.scaling,
                             }
                         )
-                    )
+                    except ValidationError:
+                        # A schema-valid worker payload can still fail the
+                        # cross-record/scientific integrity contract. Do not
+                        # print validation input or admit this oracle as success.
+                        records.append(
+                            RunRecord.model_validate(
+                                {
+                                    **base,
+                                    "status": "failed",
+                                    "elapsed_seconds": elapsed,
+                                    "error": "worker_result_integrity_failed",
+                                }
+                            )
+                        )
+                        continue
+                    if rerun == 0:
+                        verified[(scenario.name, method.name)].append(scored)
+                    records.append(record)
     return records, summarize(config, records, verified)
 
 
