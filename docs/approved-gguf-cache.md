@@ -7,6 +7,16 @@ against the publisher along with byte length and SHA-256 before enrollment.
 The resolver never infers approval from cached bytes. It returns the original
 logical path. Existing ordinary GGUF files retain their prior semantics.
 
+New registry records must emit `schema_version` as the JSON integer `1`.
+Omitting the version retains the legacy schema-1 default; explicit booleans,
+floats (including exponent notation), strings, null and other integers are
+rejected. The file loader rejects duplicate JSON keys.
+Both `date_verified` and any non-null `qualified_on` must be ASCII
+`YYYY-MM-DD` strings representing real Gregorian calendar dates. Qualified
+runtimes require a nonempty served model identity, runtime identity and
+qualification date. Unqualified and unsupported runtimes may omit the date
+or use null. No chronological or as-of rule is implied by these dates.
+
 Two narrowly specified relative link layouts are supported, based on the
 [Hub 2.4.0 cache guide](https://github.com/huggingface/huggingface_hub/blob/v2.4.0/docs/source/en/guides/manage-cache.md)
 and local inspection. From models--ORG--REPO/snapshots/COMMIT/NAME.gguf the

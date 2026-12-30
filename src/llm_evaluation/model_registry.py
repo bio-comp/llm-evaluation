@@ -9,10 +9,11 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+from datetime import date
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AfterValidator, Field, field_validator, model_validator
 
 from .runtime.codec import parse_json_unique
 from .runtime.contracts import ClosedRecord
@@ -24,11 +25,24 @@ RuntimeName = Literal["llamacpp", "lm_studio"]
 CompatibilityStatus = Literal["qualified", "unqualified", "unsupported"]
 
 
+def _validate_calendar_date(value: str) -> str:
+    if date.fromisoformat(value).isoformat() != value:
+        raise ValueError("date must be a canonical Gregorian calendar date")
+    return value
+
+
+CalendarDate = Annotated[
+    str,
+    Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
+    AfterValidator(_validate_calendar_date),
+]
+
+
 class RuntimeCompatibility(ClosedRecord):
     status: CompatibilityStatus
     served_model_id: str | None = None
     runtime_identity: str | None = None
-    qualified_on: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    qualified_on: CalendarDate | None = None
 
     @model_validator(mode="after")
     def qualification_is_complete(self) -> Self:
@@ -56,7 +70,7 @@ class ApprovedModel(ClosedRecord):
     quantization: str = Field(min_length=1)
     architecture: str = Field(min_length=1)
     context_capability: int = Field(ge=1)
-    date_verified: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date_verified: CalendarDate
     llamacpp: RuntimeCompatibility
     lm_studio: RuntimeCompatibility
 
@@ -72,6 +86,14 @@ class ApprovedModel(ClosedRecord):
 class ApprovedModelRegistry(ClosedRecord):
     schema_version: Literal[1] = 1
     models: tuple[ApprovedModel, ...]
+
+    @field_validator("schema_version", mode="before")
+    @classmethod
+    def exact_schema_version(cls, value: object) -> int:
+        # Literal[1] alone accepts values equal to 1, including bool and float.
+        if type(value) is not int or value != 1:
+            raise ValueError("schema_version must be integer 1")
+        return value
 
     @field_validator("models", mode="before")
     @classmethod
