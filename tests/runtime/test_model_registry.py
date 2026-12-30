@@ -222,3 +222,138 @@ def test_overloaded_str_equality_cannot_bypass_runtime_gate(
                 "approved-fixture",
                 runtime=cast(model_registry.RuntimeName, SpoofedRuntime(value)),
             )
+
+
+def _snapshot(tmp_path: Path, shared: bool) -> tuple[Path, Path, Path, Path]:
+    hub = tmp_path / "hub"
+    repo = hub / "models--Example--test"
+    snap = repo / "snapshots" / ("a" * 40) / "test.gguf"
+    snap.parent.mkdir(parents=True)
+    data = b"GGUFfixture"
+    digest = hashlib.sha256(data).hexdigest()
+    blob = repo / "blobs" / digest
+    blob.parent.mkdir()
+    target = blob
+    if shared:
+        key = "bc" * 32
+        target = hub / "blobs" / key[:2] / key
+        target.parent.mkdir(parents=True)
+        (target.parent.parent / ".huggingface-shared-blobs").write_text("1\n")
+        blob.symlink_to(f"../../blobs/bc/{key}")
+    target.write_bytes(data)
+    snap.symlink_to(f"../../blobs/{digest}")
+    registry = tmp_path / "models.json"
+    _write(registry, {**_entry(target), "artifact_path": str(snap)})
+    return registry, snap, blob, target
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_pinned_snapshot_identity(tmp_path: Path, shared: bool):
+    from llm_evaluation.model_registry import resolve_approved_model
+
+    registry, snap, _, target = _snapshot(tmp_path, shared)
+    model = resolve_approved_model(registry, "approved-fixture", runtime="llamacpp")
+    assert Path(model.artifact_path) == snap
+    assert snap.samefile(target)
+    with pytest.raises(ValueError, match="not qualified"):
+        resolve_approved_model(registry, "approved-fixture", runtime="lm_studio")
+
+
+@pytest.mark.parametrize("shared", [False, True])
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "dangling",
+        "escape",
+        "directory",
+        "size",
+        "digest",
+        "chain",
+        "absolute",
+        "revision",
+        "repo",
+        "filename",
+        "ancestor",
+        "extra",
+        "wrong_blob",
+        "bare_blob",
+    ],
+)
+def test_snapshot_rejects_drift(tmp_path: Path, shared: bool, fault: str):
+    from llm_evaluation.model_registry import resolve_approved_model
+
+    registry, snap, blob, target = _snapshot(tmp_path, shared)
+    outside = tmp_path / "test.gguf"
+    outside.write_bytes(target.read_bytes())
+    if fault == "size":
+        target.write_bytes(b"GGUF")
+    elif fault == "digest":
+        target.write_bytes(b"GGUFchanged")
+    elif fault == "directory":
+        target.unlink()
+        target.mkdir()
+    elif fault == "dangling":
+        target.unlink()
+    elif fault == "chain":
+        target.unlink()
+        target.symlink_to(outside)
+    elif fault == "ancestor":
+        other = tmp_path / "moved"
+        target.parent.rename(other)
+        target.parent.symlink_to(other, target_is_directory=True)
+    elif fault in ("absolute", "escape", "extra", "wrong_blob"):
+        snap.unlink()
+        if fault == "absolute":
+            snap.symlink_to(blob)
+        elif fault == "escape":
+            snap.symlink_to(outside)
+        elif fault == "extra":
+            snap.symlink_to(f"../../blobs/../blobs/{blob.name}")
+        else:
+            wrong = blob.with_name("d" * 64)
+            wrong.write_bytes(outside.read_bytes())
+            snap.symlink_to(f"../../blobs/{wrong.name}")
+    else:
+        logical = snap
+        if fault == "revision":
+            logical = snap.parent.rename(snap.parent.with_name("main")) / snap.name
+        elif fault == "repo":
+            repo = snap.parents[2]
+            logical = repo.rename(repo.with_name("invalid")) / snap.relative_to(repo)
+        elif fault == "filename":
+            logical = snap.rename(snap.with_suffix(".part"))
+        else:
+            logical = target
+        _write(registry, {**_entry(outside), "artifact_path": str(logical)})
+    with pytest.raises(ValueError):
+        resolve_approved_model(registry, "approved-fixture", runtime="llamacpp")
+
+
+@pytest.mark.parametrize(
+    "fault", ["marker", "prefix", "escape", "chain", "absolute", "key"]
+)
+def test_shared_store_constraints(tmp_path: Path, fault: str):
+    from llm_evaluation.model_registry import resolve_approved_model
+
+    registry, _, blob, target = _snapshot(tmp_path, True)
+    store = target.parent.parent
+    if fault == "marker":
+        (store / ".huggingface-shared-blobs").unlink()
+    else:
+        blob.unlink()
+        if fault == "absolute":
+            blob.symlink_to(target)
+        elif fault == "escape":
+            blob.symlink_to("../../../hub/blobs/bc/" + target.name)
+        elif fault == "chain":
+            target.rename(target.with_suffix(".other"))
+            target.symlink_to(target.with_suffix(".other"))
+            blob.symlink_to("../../blobs/bc/" + target.name)
+        else:
+            prefix = "de" if fault == "prefix" else "bc"
+            alternate = store / prefix / (target.name if fault == "prefix" else "bc7")
+            alternate.parent.mkdir(exist_ok=True)
+            alternate.write_bytes(target.read_bytes())
+            blob.symlink_to("../../blobs/" + prefix + "/" + alternate.name)
+    with pytest.raises(ValueError):
+        resolve_approved_model(registry, "approved-fixture", runtime="llamacpp")

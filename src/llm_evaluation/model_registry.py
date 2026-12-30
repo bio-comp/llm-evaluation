@@ -7,6 +7,8 @@ for substitutes, or treats a runtime's model name as artifact identity.
 from __future__ import annotations
 
 import hashlib
+import os
+import re
 from pathlib import Path
 from typing import Literal, Self
 
@@ -103,6 +105,51 @@ def _hash_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _snapshot_payload(artifact: Path, digest: str) -> Path:
+    """Admit only the two pinned Hub layouts documented for this consumer."""
+    snapshot = artifact.parent
+    repo = snapshot.parent.parent
+    if (
+        artifact.suffix.lower() != ".gguf"
+        or snapshot.parent.name != "snapshots"
+        or not re.fullmatch("[0-9a-f]{40}", snapshot.name)
+        or not re.fullmatch(
+            r"models--[A-Za-z0-9_][A-Za-z0-9_.-]*--[A-Za-z0-9_][A-Za-z0-9_.-]*",
+            repo.name,
+        )
+        or repo.name.count("--") != 2
+        or snapshot.resolve(strict=True) != snapshot
+        or os.readlink(artifact) != f"../../blobs/{digest}"
+    ):
+        raise ValueError("unexpected approved model snapshot path or link")
+
+    local = repo / "blobs" / digest
+    if local.parent.resolve(strict=True) != local.parent:
+        raise ValueError("unexpected repository blob directory")
+    if not local.is_symlink():
+        return local
+
+    # The shared Xet key names the storage location, not the GGUF SHA-256.
+    match = re.fullmatch(
+        r"\.\./\.\./blobs/([0-9a-f]{2})/([0-9a-f]{64})", os.readlink(local)
+    )
+    if match is None or match[1] != match[2][:2]:
+        raise ValueError("unexpected shared model blob link")
+    store = repo.parent / "blobs"
+    marker = store / ".huggingface-shared-blobs"
+    payload = store / match[1] / match[2]
+    if (
+        payload.parent.resolve(strict=True) != payload.parent
+        or marker.is_symlink()
+        or not marker.is_file()
+        or marker.stat().st_size != 2
+        or marker.read_bytes() != b"1\n"
+        or payload.is_symlink()
+    ):
+        raise ValueError("unexpected shared model store")
+    return payload
+
+
 def resolve_approved_model(
     registry_path: Path | str,
     logical_id: str,
@@ -127,12 +174,15 @@ def resolve_approved_model(
 
     artifact = Path(model.artifact_path).expanduser()
     try:
-        resolved = artifact.resolve(strict=True)
-    except OSError as exc:
+        if artifact.is_symlink():
+            resolved = _snapshot_payload(artifact, model.sha256)
+        else:
+            resolved = artifact.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
         raise ValueError("approved model artifact is unavailable") from exc
-    if artifact.is_symlink() or not resolved.is_file():
+    if not resolved.is_file():
         raise ValueError("approved model artifact must be an ordinary file")
-    if resolved.suffix.lower() != ".gguf" or model.format != "gguf":
+    if artifact.suffix.lower() != ".gguf" or model.format != "gguf":
         raise ValueError("approved model artifact format mismatch")
     if resolved.stat().st_size != model.size_bytes:
         raise ValueError("approved model artifact size mismatch")
