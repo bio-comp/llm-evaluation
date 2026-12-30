@@ -1,10 +1,12 @@
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
+from hypothesis import given, strategies as st
 
-from llm_evaluation.model_registry import RuntimeName
+from llm_evaluation.model_registry import ApprovedModelRegistry, RuntimeName
 
 
 def _entry(model: Path) -> dict[str, object]:
@@ -357,3 +359,315 @@ def test_shared_store_constraints(tmp_path: Path, fault: str):
             blob.symlink_to("../../blobs/" + prefix + "/" + alternate.name)
     with pytest.raises(ValueError):
         resolve_approved_model(registry, "approved-fixture", runtime="llamacpp")
+
+
+def _registry_json(entry: dict[str, object], version_token: str | None = "1") -> str:
+    # Preserve numeric tokens that json.dumps would normalize (e.g. 1e0).
+    version = "" if version_token is None else f'"schema_version":{version_token},'
+    return "{" + version + '"models":' + json.dumps([entry]) + "}"
+
+
+def _validate_registry_json(
+    tmp_path: Path, raw: str, ingress: str
+) -> ApprovedModelRegistry:
+    from llm_evaluation.model_registry import load_model_registry
+
+    if ingress == "loader":
+        registry = tmp_path / "models.json"
+        registry.write_text(raw, encoding="utf-8")
+        return load_model_registry(registry)
+    if ingress == "python":
+        return ApprovedModelRegistry.model_validate(json.loads(raw), strict=True)
+    assert ingress == "json"
+    return ApprovedModelRegistry.model_validate_json(raw, strict=True)
+
+
+@pytest.mark.parametrize("ingress", ["loader", "python", "json"])
+@pytest.mark.parametrize("version_token", ["1", None], ids=["integer", "omitted"])
+def test_schema_version_accepts_integer_and_default_round_trip(
+    tmp_path: Path, ingress: str, version_token: str | None
+):
+    from llm_evaluation.model_registry import resolve_approved_model
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    raw = _registry_json(_entry(model), version_token)
+    loaded = _validate_registry_json(tmp_path, raw, ingress)
+    assert type(loaded.schema_version) is int
+    assert loaded.schema_version == 1
+    serialized = loaded.model_dump_json()
+    assert type(json.loads(serialized)["schema_version"]) is int
+    assert _validate_registry_json(tmp_path, serialized, "loader") == loaded
+    assert _validate_registry_json(tmp_path, serialized, "json") == loaded
+    assert (
+        resolve_approved_model(
+            tmp_path / "models.json", "approved-fixture", runtime="llamacpp"
+        )
+        == loaded.models[0]
+    )
+
+
+@pytest.mark.parametrize("ingress", ["loader", "python", "json"])
+@pytest.mark.parametrize(
+    "token",
+    [
+        "true",
+        "false",
+        "1.0",
+        "1e0",
+        "1.0000000000000001",
+        "0.0",
+        '"1"',
+        "null",
+        "0",
+        "-1",
+        "2",
+        "[]",
+        "{}",
+    ],
+)
+def test_schema_version_rejects_explicit_non_schema_one_integer(
+    tmp_path: Path, ingress: str, token: str
+):
+    from pydantic import ValidationError
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    with pytest.raises(ValidationError, match="schema_version"):
+        _validate_registry_json(tmp_path, _registry_json(_entry(model), token), ingress)
+
+
+def test_schema_version_direct_rejects_integer_subclass(tmp_path: Path):
+    from pydantic import ValidationError
+
+    from llm_evaluation.model_registry import ApprovedModelRegistry
+
+    class Version(int):
+        pass
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    with pytest.raises(ValidationError, match="schema_version"):
+        ApprovedModelRegistry.model_validate(
+            {"schema_version": Version(1), "models": [_entry(model)]}, strict=True
+        )
+
+
+def _with_date(
+    entry: dict[str, object], target: str, value: object
+) -> dict[str, object]:
+    if target == "date_verified":
+        return {**entry, target: value}
+    if target == "qualified":
+        compatibility = entry["llamacpp"]
+        assert isinstance(compatibility, dict)
+        return {**entry, "llamacpp": {**compatibility, "qualified_on": value}}
+    return {**entry, "lm_studio": {"status": target, "qualified_on": value}}
+
+
+@pytest.mark.parametrize("ingress", ["loader", "python", "json"])
+@pytest.mark.parametrize(
+    "target", ["date_verified", "qualified", "unqualified", "unsupported"]
+)
+@pytest.mark.parametrize(
+    "value",
+    [
+        "0001-01-01",
+        "9999-12-31",
+        "1900-02-28",
+        "2000-02-29",
+        "2024-02-29",
+        "2026-10-26",
+    ],
+)
+def test_calendar_dates_accept_exact_strings(
+    tmp_path: Path, ingress: str, target: str, value: str
+):
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    loaded = _validate_registry_json(
+        tmp_path, _registry_json(_with_date(_entry(model), target, value)), ingress
+    )
+    record = loaded.models[0]
+    actual = (
+        record.date_verified
+        if target == "date_verified"
+        else record.llamacpp.qualified_on
+        if target == "qualified"
+        else record.lm_studio.qualified_on
+    )
+    assert type(actual) is str
+    assert actual == value
+    assert (
+        _validate_registry_json(tmp_path, loaded.model_dump_json(), "loader") == loaded
+    )
+
+
+@pytest.mark.parametrize("ingress", ["loader", "python", "json"])
+@pytest.mark.parametrize(
+    "target", ["date_verified", "qualified", "unqualified", "unsupported"]
+)
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2026-02-29",
+        "1900-02-29",
+        "2100-02-29",
+        "2026-04-31",
+        "2026-13-01",
+        "2026-00-01",
+        "2026-01-00",
+        "0000-01-01",
+        "10000-01-01",
+        "2026-1-01",
+        "20260101",
+        "2026-W01-1",
+        "２０２６-０１-０１",
+        "2026-01-01\n",
+        " 2026-01-01",
+        "2026-01-01T00:00:00",
+        "",
+        20260101,
+        True,
+    ],
+)
+def test_calendar_dates_reject_noncanonical_or_impossible_values(
+    tmp_path: Path, ingress: str, target: str, value: object
+):
+    from pydantic import ValidationError
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    field = "date_verified" if target == "date_verified" else "qualified_on"
+    with pytest.raises(ValidationError, match=field):
+        _validate_registry_json(
+            tmp_path, _registry_json(_with_date(_entry(model), target, value)), ingress
+        )
+
+
+@pytest.mark.parametrize("ingress", ["loader", "python", "json"])
+@pytest.mark.parametrize("status", ["qualified", "unqualified", "unsupported"])
+@pytest.mark.parametrize("omitted", [True, False], ids=["omitted", "null"])
+def test_qualification_date_nullability(
+    tmp_path: Path, ingress: str, status: str, omitted: bool
+):
+    from pydantic import ValidationError
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    entry = _entry(model)
+    compatibility: dict[str, object] = {
+        "status": status,
+        "served_model_id": "fixture",
+        "runtime_identity": "fixture",
+    }
+    if not omitted:
+        compatibility["qualified_on"] = None
+    entry["llamacpp"] = compatibility
+    raw = _registry_json(entry)
+    if status == "qualified":
+        with pytest.raises(ValidationError, match="qualified runtime"):
+            _validate_registry_json(tmp_path, raw, ingress)
+    else:
+        assert (
+            _validate_registry_json(tmp_path, raw, ingress)
+            .models[0]
+            .llamacpp.qualified_on
+            is None
+        )
+
+
+@pytest.mark.parametrize("ingress", ["loader", "python", "json"])
+@pytest.mark.parametrize("field", ["date_verified", "size_bytes", "context_capability"])
+@pytest.mark.parametrize("value", [None, True, 1.0, "1"])
+def test_registry_preserves_required_strict_scalars(
+    tmp_path: Path, ingress: str, field: str, value: object
+):
+    from pydantic import ValidationError
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    with pytest.raises(ValidationError, match=field):
+        _validate_registry_json(
+            tmp_path, _registry_json({**_entry(model), field: value}), ingress
+        )
+
+
+@pytest.mark.parametrize("ingress", ["loader", "python", "json"])
+def test_registry_preserves_duplicate_ids_and_closed_records(
+    tmp_path: Path, ingress: str
+):
+    from pydantic import ValidationError
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    entry = _entry(model)
+    with pytest.raises(ValidationError, match="duplicate"):
+        _validate_registry_json(
+            tmp_path, json.dumps({"models": [entry, entry]}), ingress
+        )
+    with pytest.raises(ValidationError, match="extra_forbidden"):
+        _validate_registry_json(
+            tmp_path, _registry_json({**entry, "unknown": True}), ingress
+        )
+    loaded = _validate_registry_json(tmp_path, _registry_json(entry), ingress)
+    with pytest.raises(ValidationError, match="frozen_instance"):
+        setattr(loaded, "schema_version", 2)
+    with pytest.raises(ValidationError, match="frozen_instance"):
+        setattr(loaded.models[0], "date_verified", "2024-01-01")
+    with pytest.raises(ValidationError, match="frozen_instance"):
+        setattr(loaded.models[0].llamacpp, "qualified_on", None)
+
+
+@pytest.mark.parametrize(
+    "duplicate",
+    [
+        '"schema_version":1,"schema_version":1',
+        '"schema_version":true,"schema_version":1',
+    ],
+)
+def test_registry_loader_rejects_duplicate_version_keys(tmp_path: Path, duplicate: str):
+    from llm_evaluation.model_registry import load_model_registry
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    raw = _registry_json(_entry(model)).replace('"schema_version":1', duplicate)
+    registry = tmp_path / "models.json"
+    registry.write_text(raw, encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid approved model registry") as exc:
+        load_model_registry(registry)
+    assert str(exc.value.__cause__) == "duplicate JSON key"
+
+
+def test_registry_loader_rejects_nested_duplicate_date_keys(tmp_path: Path):
+    from llm_evaluation.model_registry import load_model_registry
+
+    model = tmp_path / "fixture.gguf"
+    model.write_bytes(b"GGUFfixture")
+    raw = _registry_json(_entry(model)).replace(
+        '"qualified_on": "2026-10-26"',
+        '"qualified_on": "2026-02-29", "qualified_on": "2026-10-26"',
+    )
+    registry = tmp_path / "models.json"
+    registry.write_text(raw, encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid approved model registry") as exc:
+        load_model_registry(registry)
+    assert str(exc.value.__cause__) == "duplicate JSON key"
+
+
+@given(st.dates())
+def test_calendar_date_property_round_trip_and_day_zero_rejection(value: date):
+    from pydantic import ValidationError
+
+    from llm_evaluation.model_registry import RuntimeCompatibility
+
+    valid = value.isoformat()
+    record = RuntimeCompatibility.model_validate(
+        {"status": "unqualified", "qualified_on": valid}, strict=True
+    )
+    assert record.qualified_on == valid
+    assert RuntimeCompatibility.model_validate_json(record.model_dump_json()) == record
+    with pytest.raises(ValidationError, match="qualified_on"):
+        RuntimeCompatibility.model_validate(
+            {"status": "unqualified", "qualified_on": valid[:-2] + "00"}, strict=True
+        )
