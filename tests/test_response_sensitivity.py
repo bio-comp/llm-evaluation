@@ -666,3 +666,216 @@ def test_frozen_fixture_bytes():
         ).hexdigest()
         == "517c14fc89e029eb5b9c1107c81d6facf9fde056bc927634e33238cec228928d"
     )
+
+
+def serialized_report(data):
+    """Exercise JSON ingress, the public report, and serialized output."""
+    from llm_evaluation.response_sensitivity import Report, report
+
+    result = report(parse(data), keys(data))
+    return Report.model_validate_json(result.model_dump_json())
+
+
+@pytest.mark.parametrize(
+    "section,cell,n", [("cube", "000", 16), ("reverse", "reverse", 2)]
+)
+@pytest.mark.parametrize("all_no_attempt", [False, True])
+def test_disputed_attempt_flow(section, cell, n, all_no_attempt):
+    data = fixture()
+    rows = data["observations"]
+    source = [
+        row
+        for row in rows
+        if row["draw"]["item_id"] == "alpha"
+        and (row["draw"]["cell"] == "reverse") == (section == "reverse")
+    ]
+    target = next(
+        row
+        for row in source
+        if row["draw"]["cell"] == cell and row["draw"]["replicate"] == 1
+    )
+    extra = copy.deepcopy(target)
+    extra["row_id"] = "disputed-attempt"
+    for row in source if all_no_attempt else [extra]:
+        row.update(attempt="not_attempted", render=None, response=None)
+    rows.append(extra)
+
+    result = serialized_report(data)
+    rows.reverse()
+    assert serialized_report(data) == result
+    free = result.key_free
+    total = getattr(free, section)
+    alpha = getattr(next(s for s in free.sources if s.item_id == "alpha"), section)
+    beta = getattr(next(s for s in free.sources if s.item_id == "beta"), section)
+    confirmed = 0 if all_no_attempt else n - 1
+    assert (alpha.assigned_rows, alpha.received_rows, alpha.duplicate_rows) == (
+        n,
+        n + 1,
+        1,
+    )
+    assert (
+        alpha.attempted_rows,
+        alpha.unresolved_attempt_rows,
+        alpha.known_non_attempt_rows,
+        alpha.unrecorded_rows,
+        alpha.usable_rows,
+    ) == (confirmed, 1, n - 1 if all_no_attempt else 0, 0, confirmed)
+    assert (
+        alpha.attempted_sources,
+        alpha.known_non_attempt_sources,
+        alpha.usable_sources,
+        alpha.eligible_sources,
+    ) == (int(not all_no_attempt), 0, 0, 0)
+    assert alpha.reasons["duplicate_assignment"] == 1
+    assert alpha.reasons["ambiguous_assignment"] == 2
+    assert alpha.reasons["reused_draw"] == 2
+    assert beta.attempted_rows == beta.usable_rows == n
+    assert beta.attempted_sources == beta.eligible_sources == 1
+    assert (total.assigned_rows, total.received_rows, total.duplicate_rows) == (
+        2 * n,
+        2 * n + 1,
+        1,
+    )
+    assert (
+        total.attempted_rows,
+        total.unresolved_attempt_rows,
+        total.known_non_attempt_rows,
+        total.unrecorded_rows,
+        total.usable_rows,
+        total.attempted_sources,
+    ) == (
+        n + confirmed,
+        1,
+        n - 1 if all_no_attempt else 0,
+        0,
+        n + confirmed,
+        1 + int(not all_no_attempt),
+    )
+    assert result.keyed is not None
+    if section == "cube":
+        assert free.bank is None and result.keyed.cube_accuracy is None
+        assert free.reverse.attempted_rows == 4
+    else:
+        assert free.bank is not None and result.keyed.cube_accuracy == F(1, 2)
+        assert [edge.item_id for edge in free.reversals] == ["beta"]
+        assert free.cube.attempted_rows == free.cube.usable_rows == 32
+
+
+@pytest.mark.parametrize(
+    "section,cell,n", [("cube", "000", 32), ("reverse", "reverse", 4)]
+)
+@pytest.mark.parametrize(
+    "case,expected",
+    [
+        ("clean_nonattempt", (0, 1, 0, 0, 0)),
+        ("missing", (0, 0, 1, 0, 0)),
+        ("duplicate_answer", (1, 0, 0, 0, 1)),
+        ("duplicate_nonattempt", (0, 0, 0, 1, 1)),
+        ("conflicting_payload", (0, 0, 0, 1, 0)),
+    ],
+)
+def test_attempt_flow_controls(section, cell, n, case, expected):
+    data = fixture()
+    rows = data["observations"]
+    target = next(
+        row
+        for row in rows
+        if row["draw"]["item_id"] == "alpha"
+        and row["draw"]["cell"] == cell
+        and row["draw"]["replicate"] == 1
+    )
+    if case == "missing":
+        rows.remove(target)
+    elif case in ("clean_nonattempt", "duplicate_nonattempt", "conflicting_payload"):
+        target["attempt"] = "not_attempted"
+        if case != "conflicting_payload":
+            target.update(render=None, response=None)
+    if case in ("duplicate_answer", "duplicate_nonattempt"):
+        extra = copy.deepcopy(target)
+        extra["row_id"] = "duplicate-control"
+        rows.append(extra)
+    result = serialized_report(data)
+    rows.reverse()
+    assert serialized_report(data) == result
+    flow = getattr(result.key_free, section)
+    attempted, known, missing, unresolved, duplicate = expected
+    assert (
+        flow.attempted_rows,
+        flow.known_non_attempt_rows,
+        flow.unrecorded_rows,
+        flow.unresolved_attempt_rows,
+        flow.duplicate_rows,
+        flow.usable_rows,
+    ) == (n - 1 + attempted, known, missing, unresolved, duplicate, n - 1)
+    assert flow.received_rows == n - missing + duplicate
+    assert flow.attempted_sources == 2
+    if case == "conflicting_payload":
+        assert flow.reasons["conflicting_attempt_payload"] == 1
+    if section == "cube":
+        assert result.key_free.bank is None
+    else:
+        assert result.key_free.bank is not None
+        assert [edge.item_id for edge in result.key_free.reversals] == ["beta"]
+
+
+def test_heterogeneous_repeats_full_report():
+    data = fixture()
+    items = {item["item_id"]: item for item in data["plan"]["items"]}
+    for row in data["observations"]:
+        draw = row["draw"]
+        value = items[draw["item_id"]]["a" if draw["replicate"] == 1 else "b"]
+        # Read displayed integer values, not the scorer's semantic decoder.
+        row["response"] = next(
+            code
+            for line in row["render"]["lines"]
+            for code, displayed in [line.split(":")]
+            if int(displayed) == value
+        )
+    result = serialized_report(data)
+    free = result.key_free
+    assert free.bank is not None
+    assert (
+        len(free.edges),
+        len(free.item_axes),
+        len(free.families),
+        len(free.bank),
+    ) == (24, 6, 6, 3)
+    assert {s.axis for s in free.bank} == {"O", "L", "V"}
+    for summary in (
+        *free.bank,
+        *free.item_axes,
+        *free.families,
+        *(edge.rates for edge in free.edges),
+    ):
+        assert (
+            summary.raw_switch,
+            summary.rerun_disagreement,
+            summary.signed_excess,
+            summary.error_lower_bound,
+        ) == (F(1, 2), F(1), F(-1, 2), F(1, 4))
+        assert summary.signed_b_change == 0
+    assert len(free.reversals) == 2
+    for edge in free.reversals:
+        assert (
+            edge.rates.raw_switch,
+            edge.rates.rerun_disagreement,
+            edge.rates.signed_excess,
+            edge.rates.error_lower_bound,
+        ) == (F(1, 2), F(1), F(-1, 2), None)
+    assert result.keyed is not None
+    assert result.keyed.cube_accuracy == F(1, 2)
+    assert (len(result.keyed.cube), len(result.keyed.reverse)) == (24, 2)
+    for outcome in (*result.keyed.cube, *result.keyed.reverse):
+        assert (
+            outcome.left_accuracy,
+            outcome.right_accuracy,
+            outcome.a_to_b,
+            outcome.b_to_a,
+            outcome.cross_pairs,
+        ) == (F(1, 2), F(1, 2), 1, 1, 4)
+        assert (
+            outcome.both_correct,
+            outcome.both_wrong,
+            outcome.correct_to_wrong,
+            outcome.wrong_to_correct,
+        ) == (1, 1, 1, 1)

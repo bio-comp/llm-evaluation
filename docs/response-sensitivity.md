@@ -115,7 +115,12 @@ production threshold, prompt recommendation, paired-sampling estimator or
 three-category extension is supplied.
 
 A known non-attempt may have no rendered content; an answered observation
-must carry the actual rendering. Contradictory non-attempt records are
-unresolved rather than certified non-attempts. Endpoint B counts are reported
+must carry the actual rendering. Attempt status is classified per assigned
+draw: a positive attempt claim with no contradictory non-attempt claim
+counts as attempted, even if duplicate records make the draw unusable for
+scoring. A mixture of positive and non-attempt claims is unresolved, not
+confirmed attempted or certified non-attempted. A source counts as attempted
+only if it has at least one confirmed attempted draw in that section.
+Endpoint B counts are reported
 alongside cross-pair counts, so stable all-A and stable all-B evidence is not
 collapsed into the same observed response distribution.

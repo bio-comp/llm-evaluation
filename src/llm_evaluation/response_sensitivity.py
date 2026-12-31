@@ -416,7 +416,8 @@ def _flow(
     attempted = {
         a
         for a, rs in zip(assignments, rows, strict=True)
-        if any(o.attempt != "not_attempted" for o in rs)
+        # Positive attempt evidence is confirmed only when no record disputes it.
+        if rs and all(o.attempt != "not_attempted" for o in rs)
     }
     known_non_attempt = {
         a
