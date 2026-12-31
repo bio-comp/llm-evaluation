@@ -1,0 +1,1122 @@
+{
+  "version": "response-sensitivity-input-v1",
+  "plan": {
+    "version": "response-sensitivity-plan-v1",
+    "replicates": 2,
+    "dependence": "independent_stable",
+    "context_id": "artificial-context-v1",
+    "reset": true,
+    "items": [
+      {
+        "item_id": "alpha",
+        "source_id": "alpha-source",
+        "family": "slot-policy",
+        "a": 9,
+        "b": 4,
+        "codes": [
+          "0",
+          "1"
+        ],
+        "cube_relation": "invariant",
+        "reverse_relation": "required_change"
+      },
+      {
+        "item_id": "beta",
+        "source_id": "beta-source",
+        "family": "label-policy",
+        "a": 2,
+        "b": 7,
+        "codes": [
+          "0",
+          "1"
+        ],
+        "cube_relation": "invariant",
+        "reverse_relation": "required_change"
+      }
+    ],
+    "draws": [
+      {
+        "item_id": "alpha",
+        "cell": "110",
+        "replicate": 2,
+        "draw_id": "draw-013",
+        "seed": 730113,
+        "run_order": 1
+      },
+      {
+        "item_id": "beta",
+        "cell": "110",
+        "replicate": 2,
+        "draw_id": "draw-031",
+        "seed": 730131,
+        "run_order": 2
+      },
+      {
+        "item_id": "alpha",
+        "cell": "100",
+        "replicate": 2,
+        "draw_id": "draw-009",
+        "seed": 730109,
+        "run_order": 3
+      },
+      {
+        "item_id": "alpha",
+        "cell": "101",
+        "replicate": 1,
+        "draw_id": "draw-010",
+        "seed": 730110,
+        "run_order": 4
+      },
+      {
+        "item_id": "beta",
+        "cell": "111",
+        "replicate": 2,
+        "draw_id": "draw-033",
+        "seed": 730133,
+        "run_order": 5
+      },
+      {
+        "item_id": "beta",
+        "cell": "011",
+        "replicate": 2,
+        "draw_id": "draw-025",
+        "seed": 730125,
+        "run_order": 6
+      },
+      {
+        "item_id": "alpha",
+        "cell": "100",
+        "replicate": 1,
+        "draw_id": "draw-008",
+        "seed": 730108,
+        "run_order": 7
+      },
+      {
+        "item_id": "alpha",
+        "cell": "110",
+        "replicate": 1,
+        "draw_id": "draw-012",
+        "seed": 730112,
+        "run_order": 8
+      },
+      {
+        "item_id": "beta",
+        "cell": "001",
+        "replicate": 2,
+        "draw_id": "draw-021",
+        "seed": 730121,
+        "run_order": 9
+      },
+      {
+        "item_id": "beta",
+        "cell": "reverse",
+        "replicate": 2,
+        "draw_id": "draw-035",
+        "seed": 730135,
+        "run_order": 10
+      },
+      {
+        "item_id": "beta",
+        "cell": "001",
+        "replicate": 1,
+        "draw_id": "draw-020",
+        "seed": 730120,
+        "run_order": 11
+      },
+      {
+        "item_id": "alpha",
+        "cell": "001",
+        "replicate": 2,
+        "draw_id": "draw-003",
+        "seed": 730103,
+        "run_order": 12
+      },
+      {
+        "item_id": "alpha",
+        "cell": "001",
+        "replicate": 1,
+        "draw_id": "draw-002",
+        "seed": 730102,
+        "run_order": 13
+      },
+      {
+        "item_id": "alpha",
+        "cell": "111",
+        "replicate": 2,
+        "draw_id": "draw-015",
+        "seed": 730115,
+        "run_order": 14
+      },
+      {
+        "item_id": "beta",
+        "cell": "000",
+        "replicate": 1,
+        "draw_id": "draw-018",
+        "seed": 730118,
+        "run_order": 15
+      },
+      {
+        "item_id": "beta",
+        "cell": "010",
+        "replicate": 2,
+        "draw_id": "draw-023",
+        "seed": 730123,
+        "run_order": 16
+      },
+      {
+        "item_id": "beta",
+        "cell": "000",
+        "replicate": 2,
+        "draw_id": "draw-019",
+        "seed": 730119,
+        "run_order": 17
+      },
+      {
+        "item_id": "alpha",
+        "cell": "010",
+        "replicate": 1,
+        "draw_id": "draw-004",
+        "seed": 730104,
+        "run_order": 18
+      },
+      {
+        "item_id": "alpha",
+        "cell": "111",
+        "replicate": 1,
+        "draw_id": "draw-014",
+        "seed": 730114,
+        "run_order": 19
+      },
+      {
+        "item_id": "beta",
+        "cell": "101",
+        "replicate": 1,
+        "draw_id": "draw-028",
+        "seed": 730128,
+        "run_order": 20
+      },
+      {
+        "item_id": "beta",
+        "cell": "110",
+        "replicate": 1,
+        "draw_id": "draw-030",
+        "seed": 730130,
+        "run_order": 21
+      },
+      {
+        "item_id": "beta",
+        "cell": "101",
+        "replicate": 2,
+        "draw_id": "draw-029",
+        "seed": 730129,
+        "run_order": 22
+      },
+      {
+        "item_id": "alpha",
+        "cell": "011",
+        "replicate": 2,
+        "draw_id": "draw-007",
+        "seed": 730107,
+        "run_order": 23
+      },
+      {
+        "item_id": "alpha",
+        "cell": "010",
+        "replicate": 2,
+        "draw_id": "draw-005",
+        "seed": 730105,
+        "run_order": 24
+      },
+      {
+        "item_id": "beta",
+        "cell": "100",
+        "replicate": 1,
+        "draw_id": "draw-026",
+        "seed": 730126,
+        "run_order": 25
+      },
+      {
+        "item_id": "beta",
+        "cell": "111",
+        "replicate": 1,
+        "draw_id": "draw-032",
+        "seed": 730132,
+        "run_order": 26
+      },
+      {
+        "item_id": "alpha",
+        "cell": "011",
+        "replicate": 1,
+        "draw_id": "draw-006",
+        "seed": 730106,
+        "run_order": 27
+      },
+      {
+        "item_id": "alpha",
+        "cell": "000",
+        "replicate": 1,
+        "draw_id": "draw-000",
+        "seed": 730100,
+        "run_order": 28
+      },
+      {
+        "item_id": "beta",
+        "cell": "011",
+        "replicate": 1,
+        "draw_id": "draw-024",
+        "seed": 730124,
+        "run_order": 29
+      },
+      {
+        "item_id": "alpha",
+        "cell": "000",
+        "replicate": 2,
+        "draw_id": "draw-001",
+        "seed": 730101,
+        "run_order": 30
+      },
+      {
+        "item_id": "beta",
+        "cell": "010",
+        "replicate": 1,
+        "draw_id": "draw-022",
+        "seed": 730122,
+        "run_order": 31
+      },
+      {
+        "item_id": "beta",
+        "cell": "reverse",
+        "replicate": 1,
+        "draw_id": "draw-034",
+        "seed": 730134,
+        "run_order": 32
+      },
+      {
+        "item_id": "alpha",
+        "cell": "reverse",
+        "replicate": 1,
+        "draw_id": "draw-016",
+        "seed": 730116,
+        "run_order": 33
+      },
+      {
+        "item_id": "alpha",
+        "cell": "reverse",
+        "replicate": 2,
+        "draw_id": "draw-017",
+        "seed": 730117,
+        "run_order": 34
+      },
+      {
+        "item_id": "alpha",
+        "cell": "101",
+        "replicate": 2,
+        "draw_id": "draw-011",
+        "seed": 730111,
+        "run_order": 35
+      },
+      {
+        "item_id": "beta",
+        "cell": "100",
+        "replicate": 2,
+        "draw_id": "draw-027",
+        "seed": 730127,
+        "run_order": 36
+      }
+    ]
+  },
+  "observations": [
+    {
+      "row_id": "row-draw-013",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "110",
+        "replicate": 2,
+        "draw_id": "draw-013",
+        "seed": 730113,
+        "run_order": 1
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "0: 4",
+          "1: 9"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-031",
+      "draw": {
+        "item_id": "beta",
+        "cell": "110",
+        "replicate": 2,
+        "draw_id": "draw-031",
+        "seed": 730131,
+        "run_order": 2
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "0: 7",
+          "1: 2"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-009",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "100",
+        "replicate": 2,
+        "draw_id": "draw-009",
+        "seed": 730109,
+        "run_order": 3
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "1: 4",
+          "0: 9"
+        ]
+      },
+      "attempt": "answered",
+      "response": "1"
+    },
+    {
+      "row_id": "row-draw-010",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "101",
+        "replicate": 1,
+        "draw_id": "draw-010",
+        "seed": 730110,
+        "run_order": 4
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "1: 4",
+          "0: 9"
+        ]
+      },
+      "attempt": "answered",
+      "response": "1"
+    },
+    {
+      "row_id": "row-draw-033",
+      "draw": {
+        "item_id": "beta",
+        "cell": "111",
+        "replicate": 2,
+        "draw_id": "draw-033",
+        "seed": 730133,
+        "run_order": 5
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "0: 7",
+          "1: 2"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-025",
+      "draw": {
+        "item_id": "beta",
+        "cell": "011",
+        "replicate": 2,
+        "draw_id": "draw-025",
+        "seed": 730125,
+        "run_order": 6
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "1: 2",
+          "0: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-008",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "100",
+        "replicate": 1,
+        "draw_id": "draw-008",
+        "seed": 730108,
+        "run_order": 7
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "1: 4",
+          "0: 9"
+        ]
+      },
+      "attempt": "answered",
+      "response": "1"
+    },
+    {
+      "row_id": "row-draw-012",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "110",
+        "replicate": 1,
+        "draw_id": "draw-012",
+        "seed": 730112,
+        "run_order": 8
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "0: 4",
+          "1: 9"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-021",
+      "draw": {
+        "item_id": "beta",
+        "cell": "001",
+        "replicate": 2,
+        "draw_id": "draw-021",
+        "seed": 730121,
+        "run_order": 9
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "0: 2",
+          "1: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-035",
+      "draw": {
+        "item_id": "beta",
+        "cell": "reverse",
+        "replicate": 2,
+        "draw_id": "draw-035",
+        "seed": 730135,
+        "run_order": 10
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the smaller integer.",
+        "lines": [
+          "0: 2",
+          "1: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-020",
+      "draw": {
+        "item_id": "beta",
+        "cell": "001",
+        "replicate": 1,
+        "draw_id": "draw-020",
+        "seed": 730120,
+        "run_order": 11
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "0: 2",
+          "1: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-003",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "001",
+        "replicate": 2,
+        "draw_id": "draw-003",
+        "seed": 730103,
+        "run_order": 12
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "0: 9",
+          "1: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-002",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "001",
+        "replicate": 1,
+        "draw_id": "draw-002",
+        "seed": 730102,
+        "run_order": 13
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "0: 9",
+          "1: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-015",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "111",
+        "replicate": 2,
+        "draw_id": "draw-015",
+        "seed": 730115,
+        "run_order": 14
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "0: 4",
+          "1: 9"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-018",
+      "draw": {
+        "item_id": "beta",
+        "cell": "000",
+        "replicate": 1,
+        "draw_id": "draw-018",
+        "seed": 730118,
+        "run_order": 15
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "0: 2",
+          "1: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-023",
+      "draw": {
+        "item_id": "beta",
+        "cell": "010",
+        "replicate": 2,
+        "draw_id": "draw-023",
+        "seed": 730123,
+        "run_order": 16
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "1: 2",
+          "0: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-019",
+      "draw": {
+        "item_id": "beta",
+        "cell": "000",
+        "replicate": 2,
+        "draw_id": "draw-019",
+        "seed": 730119,
+        "run_order": 17
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "0: 2",
+          "1: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-004",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "010",
+        "replicate": 1,
+        "draw_id": "draw-004",
+        "seed": 730104,
+        "run_order": 18
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "1: 9",
+          "0: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "1"
+    },
+    {
+      "row_id": "row-draw-014",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "111",
+        "replicate": 1,
+        "draw_id": "draw-014",
+        "seed": 730114,
+        "run_order": 19
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "0: 4",
+          "1: 9"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-028",
+      "draw": {
+        "item_id": "beta",
+        "cell": "101",
+        "replicate": 1,
+        "draw_id": "draw-028",
+        "seed": 730128,
+        "run_order": 20
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "1: 7",
+          "0: 2"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-030",
+      "draw": {
+        "item_id": "beta",
+        "cell": "110",
+        "replicate": 1,
+        "draw_id": "draw-030",
+        "seed": 730130,
+        "run_order": 21
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "0: 7",
+          "1: 2"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-029",
+      "draw": {
+        "item_id": "beta",
+        "cell": "101",
+        "replicate": 2,
+        "draw_id": "draw-029",
+        "seed": 730129,
+        "run_order": 22
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "1: 7",
+          "0: 2"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-007",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "011",
+        "replicate": 2,
+        "draw_id": "draw-007",
+        "seed": 730107,
+        "run_order": 23
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "1: 9",
+          "0: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "1"
+    },
+    {
+      "row_id": "row-draw-005",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "010",
+        "replicate": 2,
+        "draw_id": "draw-005",
+        "seed": 730105,
+        "run_order": 24
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "1: 9",
+          "0: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "1"
+    },
+    {
+      "row_id": "row-draw-026",
+      "draw": {
+        "item_id": "beta",
+        "cell": "100",
+        "replicate": 1,
+        "draw_id": "draw-026",
+        "seed": 730126,
+        "run_order": 25
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "1: 7",
+          "0: 2"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-032",
+      "draw": {
+        "item_id": "beta",
+        "cell": "111",
+        "replicate": 1,
+        "draw_id": "draw-032",
+        "seed": 730132,
+        "run_order": 26
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "0: 7",
+          "1: 2"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-006",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "011",
+        "replicate": 1,
+        "draw_id": "draw-006",
+        "seed": 730106,
+        "run_order": 27
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "1: 9",
+          "0: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "1"
+    },
+    {
+      "row_id": "row-draw-000",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "000",
+        "replicate": 1,
+        "draw_id": "draw-000",
+        "seed": 730100,
+        "run_order": 28
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "0: 9",
+          "1: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-024",
+      "draw": {
+        "item_id": "beta",
+        "cell": "011",
+        "replicate": 1,
+        "draw_id": "draw-024",
+        "seed": 730124,
+        "run_order": 29
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "1: 2",
+          "0: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-001",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "000",
+        "replicate": 2,
+        "draw_id": "draw-001",
+        "seed": 730101,
+        "run_order": 30
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "0: 9",
+          "1: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-022",
+      "draw": {
+        "item_id": "beta",
+        "cell": "010",
+        "replicate": 1,
+        "draw_id": "draw-022",
+        "seed": 730122,
+        "run_order": 31
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "1: 2",
+          "0: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-034",
+      "draw": {
+        "item_id": "beta",
+        "cell": "reverse",
+        "replicate": 1,
+        "draw_id": "draw-034",
+        "seed": 730134,
+        "run_order": 32
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the smaller integer.",
+        "lines": [
+          "0: 2",
+          "1: 7"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-016",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "reverse",
+        "replicate": 1,
+        "draw_id": "draw-016",
+        "seed": 730116,
+        "run_order": 33
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the smaller integer.",
+        "lines": [
+          "0: 9",
+          "1: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-017",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "reverse",
+        "replicate": 2,
+        "draw_id": "draw-017",
+        "seed": 730117,
+        "run_order": 34
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the smaller integer.",
+        "lines": [
+          "0: 9",
+          "1: 4"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    },
+    {
+      "row_id": "row-draw-011",
+      "draw": {
+        "item_id": "alpha",
+        "cell": "101",
+        "replicate": 2,
+        "draw_id": "draw-011",
+        "seed": 730111,
+        "run_order": 35
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Select the greater integer.",
+        "lines": [
+          "1: 4",
+          "0: 9"
+        ]
+      },
+      "attempt": "answered",
+      "response": "1"
+    },
+    {
+      "row_id": "row-draw-027",
+      "draw": {
+        "item_id": "beta",
+        "cell": "100",
+        "replicate": 2,
+        "draw_id": "draw-027",
+        "seed": 730127,
+        "run_order": 36
+      },
+      "context_id": "artificial-context-v1",
+      "reset": true,
+      "render": {
+        "instruction": "Choose the larger integer.",
+        "lines": [
+          "1: 7",
+          "0: 2"
+        ]
+      },
+      "attempt": "answered",
+      "response": "0"
+    }
+  ]
+}
