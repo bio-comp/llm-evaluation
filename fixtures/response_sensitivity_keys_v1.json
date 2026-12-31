@@ -1,0 +1,7 @@
+{
+  "version": "response-sensitivity-keys-v1",
+  "keys": [
+    {"item_id": "alpha", "invariant": "A", "reverse": "B"},
+    {"item_id": "beta", "invariant": "B", "reverse": "A"}
+  ]
+}
