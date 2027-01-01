@@ -21,7 +21,7 @@ jobs:
           python-version: '3.14.10'
       - name: Verify locked environment metadata
         run: |
-          python -m pip install uv==0.8.4
+          python -m pip install uv==0.14.0
           uv lock --check
           uv sync --frozen --group dev --extra drive --extra local-auth
       - name: Verify local quality-gate scripts and disposable Git controls
