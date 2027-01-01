@@ -1,0 +1,93 @@
+{
+  "version": "compound-keys-v1",
+  "sources": [
+    {
+      "uid": "oak",
+      "lineage": "packet-1",
+      "split": "development",
+      "fields": [
+        1,
+        0,
+        0
+      ],
+      "truth": 1
+    },
+    {
+      "uid": "elm",
+      "lineage": "packet-2",
+      "split": "development",
+      "fields": [
+        0,
+        1,
+        0
+      ],
+      "truth": 1
+    },
+    {
+      "uid": "ash",
+      "lineage": "packet-3",
+      "split": "development",
+      "fields": [
+        1,
+        0,
+        1
+      ],
+      "truth": 0
+    },
+    {
+      "uid": "fir",
+      "lineage": "packet-4",
+      "split": "development",
+      "fields": [
+        0,
+        0,
+        0
+      ],
+      "truth": 0
+    },
+    {
+      "uid": "iris",
+      "lineage": "packet-5",
+      "split": "transfer",
+      "fields": [
+        0,
+        0,
+        1
+      ],
+      "truth": 0
+    },
+    {
+      "uid": "lily",
+      "lineage": "packet-6",
+      "split": "transfer",
+      "fields": [
+        0,
+        1,
+        1
+      ],
+      "truth": 1
+    },
+    {
+      "uid": "sage",
+      "lineage": "packet-7",
+      "split": "transfer",
+      "fields": [
+        1,
+        1,
+        0
+      ],
+      "truth": 1
+    },
+    {
+      "uid": "rose",
+      "lineage": "packet-8",
+      "split": "transfer",
+      "fields": [
+        1,
+        1,
+        1
+      ],
+      "truth": 0
+    }
+  ]
+}
