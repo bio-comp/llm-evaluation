@@ -4,7 +4,24 @@ import argparse
 import sys
 from pathlib import Path
 
-from llm_evaluation.shared_error_finite import development_bytes, evaluate
+from llm_evaluation.shared_error_finite import (
+    MAX_DESIGN_BYTES,
+    development_bytes,
+    evaluate,
+)
+
+
+def read_design(path: Path) -> bytes:
+    # Unbuffered reads avoid prefetching beyond the input bound. Continue
+    # after a short read until EOF or the single excess byte is observed.
+    raw = bytearray()
+    with path.open("rb", buffering=0) as source:
+        while len(raw) <= MAX_DESIGN_BYTES:
+            chunk = source.read(MAX_DESIGN_BYTES + 1 - len(raw))
+            if not chunk:
+                break
+            raw.extend(chunk)
+    return bytes(raw)
 
 
 def main() -> None:
@@ -13,7 +30,7 @@ def main() -> None:
     args = parser.parse_args()
     try:
         report = evaluate(
-            args.design.read_bytes() if args.design else development_bytes()
+            read_design(args.design) if args.design else development_bytes()
         )
         output = report.model_dump_json(indent=2) + "\n"
     except (OSError, ValueError, ArithmeticError) as exc:

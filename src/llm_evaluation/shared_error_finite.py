@@ -26,6 +26,7 @@ Observation = tuple[int, int, int, int]
 Q = (F(1, 4), F(3, 4))
 ALPHA = F(1, 20)
 SIGNALS = (F(0), F(1, 64))
+MAX_DESIGN_BYTES = 16_384
 
 
 class Record(BaseModel):
@@ -120,7 +121,7 @@ def unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def load_design(raw: bytes) -> Design:
-    if len(raw) > 16384:
+    if len(raw) > MAX_DESIGN_BYTES:
         raise ValueError("design exceeds 16 KiB")
     try:
         json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
